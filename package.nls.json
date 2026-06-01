@@ -1,0 +1,5 @@
+{
+  "extension.description": "Read your SQL schema after dark — render an ERD from SQL DDL with crow's-foot notation, comment tooltips, and glowing relationships.",
+  "command.open.title": "Midnight ERD: Show Diagram",
+  "command.category": "Midnight ERD"
+}

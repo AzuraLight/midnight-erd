@@ -1,0 +1,189 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--vscode-font-family);
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+}
+
+#toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.3));
+  z-index: 10;
+  font-size: 12px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+#toolbar .spacer { flex: 1 1 auto; min-width: 4px; }
+#toolbar #title {
+  font-weight: 600;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#toolbar #stats {
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#toolbar button {
+  font: inherit;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+  background: var(--vscode-button-secondaryBackground, transparent);
+  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.4));
+  border-radius: 3px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+#toolbar button:hover {
+  background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.15));
+}
+#toolbar button.icon-btn {
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 7px;
+}
+#toolbar #search {
+  font: inherit;
+  flex: 1 1 140px;
+  min-width: 54px;
+  color: var(--vscode-input-foreground, var(--vscode-foreground));
+  background: var(--vscode-input-background, transparent);
+  border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.4)));
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+#toolbar #search::placeholder {
+  color: var(--vscode-input-placeholderForeground, #888);
+}
+
+/* narrow panel: drop the stats first, keep the buttons intact */
+@media (max-width: 460px) {
+  #toolbar #stats { display: none; }
+}
+@media (max-width: 320px) {
+  #toolbar #title { display: none; }
+}
+
+#canvas {
+  position: fixed;
+  top: 34px;
+  left: 0;
+  width: 100%;
+  height: calc(100% - 34px);
+  display: block;
+  cursor: grab;
+}
+#canvas.panning { cursor: grabbing; }
+
+/* viewport: animate only on Fit/Reset (not while panning/zooming) */
+#canvas > g.animated { transition: transform 0.34s cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* ---- table boxes ---- */
+.table-box {
+  cursor: move;
+  animation: appear 0.28s ease;
+  transition: opacity 0.2s ease;
+}
+.table-box.dragging { cursor: grabbing; }
+.box-layer.has-hover .table-box.dim { opacity: 0.15; }
+
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+
+/* focus (show neighbors only) + search filtering */
+.table-box.hidden,
+.edge-group.hidden { display: none; }
+.table-box.faded { opacity: 0.13; }
+.edge-group.faded { opacity: 0.05; }
+.table-box.focused .table-bg {
+  stroke: var(--vscode-focusBorder, #4ea1ff);
+  stroke-width: 2;
+}
+
+.table-bg {
+  fill: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+  stroke: var(--vscode-panel-border, rgba(128, 128, 128, 0.5));
+  stroke-width: 1;
+}
+.table-accent { opacity: 0.9; }
+.table-title { fill: var(--vscode-foreground); font-weight: 700; font-size: 13px; }
+.row-sep { stroke: var(--vscode-panel-border, rgba(128, 128, 128, 0.18)); stroke-width: 1; }
+
+.col-name { fill: var(--vscode-foreground); font-size: 12px; }
+.col-name.pk { font-weight: 700; }
+.col-type { fill: var(--vscode-descriptionForeground, #888); font-size: 11px; }
+.col-key { font-size: 11px; font-weight: 600; }
+
+.col-row .row-hit { fill: transparent; }
+.col-row:hover .row-hit { fill: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.12)); }
+
+/* ---- relationship edges ---- */
+.edge-group { transition: opacity 0.2s ease; }
+.edge-layer.has-hover .edge-group.dim { opacity: 0.1; }
+
+.edge {
+  fill: none;
+  stroke: var(--vscode-charts-blue, #4ea1ff);
+  stroke-width: 1.5;
+  opacity: 0.65;
+  transition: stroke 0.15s ease, stroke-width 0.15s ease, opacity 0.2s ease;
+}
+.edge.flow { opacity: 0; }
+.edge-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; }
+
+.marker {
+  stroke: var(--vscode-charts-blue, #4ea1ff);
+  stroke-width: 1.5;
+  fill: none;
+  opacity: 0.85;
+  transition: stroke 0.15s ease;
+}
+.marker.zero { fill: var(--vscode-editorWidget-background, var(--vscode-editor-background)); }
+
+/* hovered / connected relationship */
+.edge-group.active .edge { stroke: var(--vscode-charts-orange, #ff9d4e); opacity: 0.9; stroke-width: 2.4; }
+.edge-group.active .marker { stroke: var(--vscode-charts-orange, #ff9d4e); opacity: 1; }
+.edge-group.active .edge.flow {
+  opacity: 0.95;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-dasharray: 7 9;
+  animation: flow 0.55s linear infinite;
+}
+
+@keyframes flow { to { stroke-dashoffset: -16; } }
+
+#tooltip {
+  position: fixed;
+  max-width: 320px;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1.4;
+  background: var(--vscode-editorHoverWidget-background, #252526);
+  color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-editorHoverWidget-border, rgba(128, 128, 128, 0.4));
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 20;
+  white-space: pre-wrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}

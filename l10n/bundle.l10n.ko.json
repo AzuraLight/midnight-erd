@@ -1,0 +1,14 @@
+{
+  "No .sql file found in the workspace.": "워크스페이스에서 .sql 파일을 찾을 수 없습니다.",
+  "Select a .sql file to diagram": "다이어그램으로 그릴 .sql 파일을 선택하세요",
+  "Fit": "맞춤",
+  "Fit to view": "화면에 맞추기",
+  "Reset": "초기화",
+  "Reset layout": "레이아웃 초기화",
+  "Export PNG": "PNG 내보내기",
+  "Export SVG": "SVG 내보내기",
+  "Export data dictionary (Markdown)": "데이터 사전 내보내기 (Markdown)",
+  "Search tables…": "테이블 검색…",
+  "Exported to {0}": "{0}에 저장했습니다",
+  "{0} tables · {1} relations": "테이블 {0}개 · 관계 {1}개"
+}

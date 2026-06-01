@@ -1,0 +1,14 @@
+{
+  "No .sql file found in the workspace.": "No .sql file found in the workspace.",
+  "Select a .sql file to diagram": "Select a .sql file to diagram",
+  "Fit": "Fit",
+  "Fit to view": "Fit to view",
+  "Reset": "Reset",
+  "Reset layout": "Reset layout",
+  "Export PNG": "Export PNG",
+  "Export SVG": "Export SVG",
+  "Export data dictionary (Markdown)": "Export data dictionary (Markdown)",
+  "Search tables…": "Search tables…",
+  "Exported to {0}": "Exported to {0}",
+  "{0} tables · {1} relations": "{0} tables · {1} relations"
+}

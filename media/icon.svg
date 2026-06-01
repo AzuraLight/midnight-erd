@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c1838"/>
+      <stop offset="1" stop-color="#05091c"/>
+    </linearGradient>
+    <filter id="neon" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- midnight sky -->
+  <rect x="0" y="0" width="256" height="256" fill="url(#bg)"/>
+
+  <!-- solid card bodies (crisp, no glow) -->
+  <rect x="40" y="50" width="104" height="60" rx="10" fill="#0f1d40"/>
+  <rect x="112" y="150" width="104" height="60" rx="10" fill="#0f1d40"/>
+
+  <!-- inner column detail (subtle) -->
+  <g stroke="#2f4a7e" stroke-width="4" stroke-linecap="round">
+    <line x1="54" y1="86" x2="130" y2="86"/>
+    <line x1="54" y1="98" x2="104" y2="98"/>
+    <line x1="126" y1="186" x2="202" y2="186"/>
+    <line x1="126" y1="198" x2="176" y2="198"/>
+  </g>
+
+  <!-- neon: card outlines, header bars, and the connecting relationship -->
+  <g filter="url(#neon)">
+    <rect x="40" y="50" width="104" height="60" rx="10" fill="none" stroke="#2ee6ff" stroke-width="2.2"/>
+    <rect x="112" y="150" width="104" height="60" rx="10" fill="none" stroke="#2ee6ff" stroke-width="2.2"/>
+    <line x1="50" y1="66" x2="134" y2="66" stroke="#2ee6ff" stroke-width="5" stroke-linecap="round"/>
+    <line x1="122" y1="166" x2="206" y2="166" stroke="#2ee6ff" stroke-width="5" stroke-linecap="round"/>
+
+    <path d="M96 110 C 96 144, 160 116, 160 150" fill="none"
+          stroke="#2ee6ff" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="96" cy="110" r="6" fill="#2ee6ff"/>
+    <circle cx="160" cy="150" r="6" fill="#2ee6ff"/>
+  </g>
+
+  <!-- bright cores on the link for a true neon-sign look -->
+  <g stroke="#eafdff" stroke-linecap="round" fill="none">
+    <path d="M96 110 C 96 144, 160 116, 160 150" stroke-width="1.8"/>
+  </g>
+  <circle cx="96" cy="110" r="2.4" fill="#eafdff"/>
+  <circle cx="160" cy="150" r="2.4" fill="#eafdff"/>
+</svg>

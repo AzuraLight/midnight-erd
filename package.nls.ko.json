@@ -1,0 +1,5 @@
+{
+  "extension.description": "한밤의 SQL 스키마 뷰어 — SQL DDL을 파싱해 Crow's Foot 표기·코멘트 툴팁·빛나는 관계선으로 ERD를 그립니다.",
+  "command.open.title": "Midnight ERD: 다이어그램 보기",
+  "command.category": "Midnight ERD"
+}
