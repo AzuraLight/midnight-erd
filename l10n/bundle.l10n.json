@@ -10,5 +10,6 @@
   "Export data dictionary (Markdown)": "Export data dictionary (Markdown)",
   "Search tables…": "Search tables…",
   "Exported to {0}": "Exported to {0}",
-  "{0} tables · {1} relations": "{0} tables · {1} relations"
+  "{0} tables · {1} relations": "{0} tables · {1} relations",
+  "{0} / {1} matched": "{0} / {1} matched"
 }

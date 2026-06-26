@@ -18,16 +18,24 @@
   const BAR_GAP = 9;
   const BAR_HALF = 7;
 
-  // header color per table-name prefix (dbdiagram-style grouping)
-  const GROUP_COLORS = {
-    emon: '#4ea1ff',
-    content: '#3fb950',
-    asmt: '#bc7cf0',
-    reco: '#ff9d4e',
-    sync: '#e3c04e',
-    adm: '#ff6b6b',
-  };
+  // Header color is derived from the table-name prefix (segment before the
+  // first '_'), so tables in the same group share a color. A curated palette
+  // is indexed by a stable hash of the prefix — works for any schema, no
+  // project-specific names hardcoded.
+  const GROUP_PALETTE = [
+    '#4ea1ff', // blue
+    '#3fb950', // green
+    '#bc7cf0', // purple
+    '#ff9d4e', // orange
+    '#e3c04e', // yellow
+    '#ff6b6b', // red
+    '#2ec9c9', // teal
+    '#f06caa', // pink
+    '#9d8cff', // indigo
+    '#7ec96f', // lime
+  ];
   const DEFAULT_COLOR = '#8aa0b6';
+  const colorCache = new Map();
 
   const svg = /** @type {SVGSVGElement} */ (document.getElementById('canvas'));
   const titleEl = document.getElementById('title');
@@ -51,7 +59,7 @@
 
   let viewport, edgeLayer, boxLayer;
   let currentTitle = '';
-  let strings = { stats: '{0} tables · {1} relations' };
+  let strings = { stats: '{0} tables · {1} relations', matches: '{0} / {1} matched' };
   let focusedTable = null; // string | null — click a table to show only its neighbors
   let searchTerm = '';
 
@@ -71,7 +79,20 @@
   }
 
   function tableColor(name) {
-    return GROUP_COLORS[name.split('_')[0]] || DEFAULT_COLOR;
+    const prefix = name.split('_')[0];
+    // A name with no prefix segment falls back to the neutral default.
+    if (!prefix || prefix === name) return DEFAULT_COLOR;
+    let color = colorCache.get(prefix);
+    if (color) return color;
+    // FNV-1a hash → stable palette index, so a prefix always maps to one color.
+    let h = 0x811c9dc5;
+    for (let i = 0; i < prefix.length; i++) {
+      h ^= prefix.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    color = GROUP_PALETTE[(h >>> 0) % GROUP_PALETTE.length];
+    colorCache.set(prefix, color);
+    return color;
   }
 
   function buildLayers() {
@@ -101,26 +122,82 @@
     return { w, h };
   }
 
+  // Layered (Sugiyama-lite) layout: assign each table to a column by FK depth
+  // — referenced (parent) tables sit left of the tables that reference them —
+  // then order rows within each column by the barycenter of their neighbors to
+  // pull connected tables level with each other and cut edge crossings.
   function autoLayout() {
     layout = new Map();
     const n = schema.tables.length;
     if (!n) return;
-    const colCount = Math.max(1, Math.ceil(Math.sqrt(n)));
     const sizes = schema.tables.map(sizeTable);
+    const names = schema.tables.map((t) => t.name);
+    const idx = new Map(names.map((nm, i) => [nm, i]));
 
-    const colW = new Array(colCount).fill(0);
-    schema.tables.forEach((t, i) => {
-      const col = i % colCount;
-      colW[col] = Math.max(colW[col], sizes[i].w);
-    });
+    // directed: child -> referenced parents; undirected neighbors for ordering
+    const parents = names.map(() => /** @type {number[]} */ ([]));
+    const neighbors = names.map(() => /** @type {Set<number>} */ (new Set()));
+    for (const ref of schema.refs) {
+      const c = idx.get(ref.fromTable);
+      const p = idx.get(ref.toTable);
+      if (c == null || p == null || c === p) continue;
+      parents[c].push(p);
+      neighbors[c].add(p);
+      neighbors[p].add(c);
+    }
+
+    // column = longest dependency chain to a referenced table (cycle-safe)
+    const col = new Array(n).fill(-1);
+    const state = new Array(n).fill(0); // 0=unseen 1=on-stack 2=done
+    const depth = (i) => {
+      if (state[i] === 2) return col[i];
+      if (state[i] === 1) return 0; // back-edge in an FK cycle — stop recursing
+      state[i] = 1;
+      let d = 0;
+      for (const p of parents[i]) d = Math.max(d, depth(p) + 1);
+      col[i] = d;
+      state[i] = 2;
+      return d;
+    };
+    for (let i = 0; i < n; i++) depth(i);
+
+    // bucket tables into columns, seeded in declaration order
+    const colCount = Math.max(...col) + 1;
+    const cols = Array.from({ length: colCount }, () => /** @type {number[]} */ ([]));
+    for (let i = 0; i < n; i++) cols[col[i]].push(i);
+
+    // barycenter sweeps: reorder each column by the mean row of its neighbors
+    const pos = new Array(n).fill(0);
+    const reindex = () => cols.forEach((c) => c.forEach((i, r) => (pos[i] = r)));
+    reindex();
+    for (let sweep = 0; sweep < 6; sweep++) {
+      for (const c of cols) {
+        c.sort((a, b) => {
+          const ba = bary(a), bb = bary(b);
+          return (ba === bb ? pos[a] - pos[b] : ba - bb);
+        });
+      }
+      reindex();
+    }
+    function bary(i) {
+      let sum = 0, cnt = 0;
+      neighbors[i].forEach((j) => { sum += pos[j]; cnt++; });
+      return cnt ? sum / cnt : pos[i];
+    }
+
+    // x per column (own max width), y stacked per column then vertically centered
+    const colW = cols.map((c) => Math.max(0, ...c.map((i) => sizes[i].w)));
     const colX = new Array(colCount).fill(0);
     for (let c = 1; c < colCount; c++) colX[c] = colX[c - 1] + colW[c - 1] + COL_GAP;
+    const colH = cols.map((c) => c.reduce((s, i) => s + sizes[i].h + ROW_GAP, -ROW_GAP));
+    const maxH = Math.max(0, ...colH);
 
-    const colY = new Array(colCount).fill(0);
-    schema.tables.forEach((t, i) => {
-      const col = i % colCount;
-      layout.set(t.name, { x: colX[col], y: colY[col], w: sizes[i].w, h: sizes[i].h });
-      colY[col] += sizes[i].h + ROW_GAP;
+    cols.forEach((c, ci) => {
+      let y = (maxH - colH[ci]) / 2;
+      for (const i of c) {
+        layout.set(names[i], { x: colX[ci], y, w: sizes[i].w, h: sizes[i].h });
+        y += sizes[i].h + ROW_GAP;
+      }
     });
   }
 
@@ -198,6 +275,7 @@
       if (i > 0) el('line', { class: 'row-sep', x1: 0, y1: y, x2: box.w, y2: y }, g);
 
       const row = el('g', { class: 'col-row' }, g);
+      row.dataset.col = c.name.toLowerCase();
       el('rect', { class: 'row-hit', x: 1, y: y, width: box.w - 2, height: ROW_H }, row);
 
       const tag = c.pk ? 'PK' : c.fk ? 'FK' : '';
@@ -262,11 +340,16 @@
     return { x1, y1, x2, y2, childOut };
   }
 
-  function curvePath(g) {
-    const dx = Math.max(46, Math.abs(g.x2 - g.x1) * 0.5);
-    const c1 = g.x1 + g.childOut * dx;
+  // Build the connector path. The child end is inset by `childInset` so the
+  // curve begins at the crow's-foot apex rather than the table edge — the foot's
+  // prongs span edge→apex, and the line picks up from the apex, so the two meet
+  // cleanly instead of the line stabbing through the marker.
+  function curvePath(g, childInset) {
+    const x1 = g.x1 + g.childOut * (childInset || 0);
+    const dx = Math.max(46, Math.abs(g.x2 - x1) * 0.5);
+    const c1 = x1 + g.childOut * dx;
     const c2 = g.x2 - g.childOut * dx;
-    return `M${g.x1},${g.y1} C${c1},${g.y1} ${c2},${g.y2} ${g.x2},${g.y2}`;
+    return `M${x1},${g.y1} C${c1},${g.y1} ${c2},${g.y2} ${g.x2},${g.y2}`;
   }
 
   // outX: outward unit (±1) from the table edge along the line
@@ -298,8 +381,11 @@
       const card = cardinality(ref);
       const eg = el('g', { class: 'edge-group' }, edgeLayer);
 
-      el('path', { class: 'edge', d: curvePath(geo) }, eg);
-      el('path', { class: 'edge flow', d: curvePath(geo) }, eg);
+      // crow's-foot prongs span the edge→apex stub; start the line at the apex
+      const childInset = card.childMany ? FOOT : 0;
+      const d = curvePath(geo, childInset);
+      el('path', { class: 'edge', d }, eg);
+      el('path', { class: 'edge flow', d }, eg);
 
       // child (FK) end: many/one, optional if FK nullable
       drawEnd(eg, geo.x1, geo.y1, geo.childOut, card.childMany ? 'many' : 'one', card.childOptional);
@@ -307,7 +393,7 @@
       drawEnd(eg, geo.x2, geo.y2, -geo.childOut, 'one', false);
 
       // wide invisible hit path for hover
-      const hit = el('path', { class: 'edge-hit', d: curvePath(geo) }, eg);
+      const hit = el('path', { class: 'edge-hit', d }, eg);
       const label = `${ref.fromTable}(${ref.fromCols.join(', ')})  →  ${ref.toTable}(${ref.toCols.join(', ')})`;
       hit.addEventListener('pointerenter', (e) => {
         highlightEdge(idx);
@@ -400,6 +486,7 @@
     const focusOn = !!focusedTable && graph.has(focusedTable);
     const focusNode = focusOn ? graph.get(focusedTable) : null;
     const match = focusOn ? null : searchMatches();
+    const term = searchTerm.trim().toLowerCase();
 
     boxEls.forEach((g, name) => {
       g.classList.remove('hidden', 'faded', 'focused');
@@ -409,7 +496,23 @@
       } else if (match) {
         if (!match.has(name)) g.classList.add('faded');
       }
+      // highlight the individual column rows that matched the search term
+      const matchedHere = match && match.has(name) && term;
+      g.querySelectorAll('.col-row').forEach((row) => {
+        row.classList.toggle('col-match', !!matchedHere && row.dataset.col.includes(term));
+      });
     });
+
+    // stats reflect the live match count while searching
+    if (match) {
+      statsEl.textContent = strings.matches
+        .replace('{0}', String(match.size))
+        .replace('{1}', String(schema.tables.length));
+    } else {
+      statsEl.textContent = strings.stats
+        .replace('{0}', String(schema.tables.length))
+        .replace('{1}', String(schema.refs.length));
+    }
 
     edgeEls.forEach((e, idx) => {
       if (!e) return;
@@ -537,7 +640,8 @@
     let any = false;
     for (const [name, b] of layout) {
       const g = boxEls.get(name);
-      if (g && g.classList.contains('hidden')) continue; // focus: frame only visible
+      // frame only the relevant tables: visible (focus) and matching (search)
+      if (g && (g.classList.contains('hidden') || g.classList.contains('faded'))) continue;
       any = true;
       minX = Math.min(minX, b.x);
       minY = Math.min(minY, b.y);
@@ -547,13 +651,16 @@
     if (!any) return;
     const rect = svg.getBoundingClientRect();
     const pad = 50;
-    const k = Math.min(
-      (rect.width - pad * 2) / (maxX - minX),
-      (rect.height - pad * 2) / (maxY - minY),
-      1.5
-    );
+    // Guard the denominators: content extent is at least 1px, and the available
+    // viewport is at least 1px even before the panel has been laid out — keeps
+    // k finite (a zero divisor would yield Infinity).
+    const contentW = Math.max(1, maxX - minX);
+    const contentH = Math.max(1, maxY - minY);
+    const availW = Math.max(1, rect.width - pad * 2);
+    const availH = Math.max(1, rect.height - pad * 2);
+    const k = Math.min(availW / contentW, availH / contentH, 1.5);
     view.k = Math.max(0.2, k);
-    view.panX = pad - minX * view.k + (rect.width - pad * 2 - (maxX - minX) * view.k) / 2;
+    view.panX = pad - minX * view.k + (availW - contentW * view.k) / 2;
     view.panY = pad - minY * view.k;
     if (animate) {
       viewport.classList.add('animated');
@@ -603,6 +710,11 @@
   searchInput.addEventListener('input', () => {
     searchTerm = searchInput.value;
     applyView();
+  });
+  // Enter zooms the view to the current matches (live re-fit per keystroke would
+  // be jarring, so it's an explicit step).
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && searchMatches()?.size) fit(true);
   });
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -764,7 +876,7 @@
     if (msg.type === 'schema') {
       schema = msg.schema || { tables: [], refs: [] };
       currentTitle = msg.title || '';
-      if (msg.strings) strings = msg.strings;
+      if (msg.strings) strings = { ...strings, ...msg.strings };
       autoLayout();
       if (msg.layout) applySavedLayout(msg.layout);
       render();

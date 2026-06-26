@@ -10,5 +10,6 @@
   "Export data dictionary (Markdown)": "데이터 사전 내보내기 (Markdown)",
   "Search tables…": "테이블 검색…",
   "Exported to {0}": "{0}에 저장했습니다",
-  "{0} tables · {1} relations": "테이블 {0}개 · 관계 {1}개"
+  "{0} tables · {1} relations": "테이블 {0}개 · 관계 {1}개",
+  "{0} / {1} matched": "{0} / {1} 일치"
 }

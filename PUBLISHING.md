@@ -3,7 +3,7 @@
 Midnight ERD ships to two registries. The package is built from `npm run compile` + `vsce package`.
 Publisher / namespace: **AzuraLight** (`azuralight09@gmail.com`).
 
-> Keep `version` at `0.1.0` until the first public release, then bump per change.
+> Bump `version` (semver) and update [CHANGELOG.md](CHANGELOG.md) before each release.
 
 ## 0. Build & verify locally
 

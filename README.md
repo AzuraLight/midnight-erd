@@ -9,12 +9,13 @@ A VS Code extension that turns SQL DDL (`CREATE TABLE` + `FOREIGN KEY`) into an 
 ## Features
 
 - **DDL parsing** — `CREATE TABLE`, inline & composite `PRIMARY KEY`, column `COMMENT` (multi-line included), `ALTER TABLE … COMMENT`, and `ALTER TABLE … ADD FOREIGN KEY … REFERENCES …` (composite keys supported).
+- **Layered auto-layout** — tables flow left-to-right by FK depth (referenced tables on the left) and are ordered to minimize edge crossings.
 - **Crow's-foot notation** — cardinality (one / many / optional) inferred from FK nullability and key shape.
 - **Hover highlight** — related tables and edges are emphasized while the rest dim, with an animated *flow* on the active relationship.
-- **Search & Focus** — filter by table/column name; click a table to show only its neighbors (`Esc` or background click to exit).
+- **Search & Focus** — filter by table/column name (matching rows highlighted, `Enter` zooms to matches); click a table to show only its neighbors (`Esc` or background click to exit).
 - **Layout persistence** — dragged positions are saved and restored.
 - **Export** — PNG, SVG, and a Markdown **data dictionary** (comments become documentation).
-- **Per-prefix header colors** — tables grouped by name prefix (`emon_`, `content_`, `reco_`, …).
+- **Per-prefix header colors** — tables grouped by name prefix, each prefix assigned a stable color from a fixed palette.
 - **i18n** — English (default) and Korean, following the editor display language.
 
 ## Usage

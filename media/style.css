@@ -136,6 +136,12 @@ html, body {
 .col-row .row-hit { fill: transparent; }
 .col-row:hover .row-hit { fill: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.12)); }
 
+/* search: highlight the column rows that matched the term */
+.col-row.col-match .row-hit {
+  fill: var(--vscode-editor-findMatchHighlightBackground, rgba(234, 179, 8, 0.28));
+}
+.col-row.col-match .col-name { font-weight: 700; }
+
 /* ---- relationship edges ---- */
 .edge-group { transition: opacity 0.2s ease; }
 .edge-layer.has-hover .edge-group.dim { opacity: 0.1; }

@@ -56,7 +56,10 @@ async function openDiagram(context: vscode.ExtensionContext, uri?: vscode.Uri) {
       schema,
       title: pathName(doc.uri),
       layout: context.globalState.get(stateKey),
-      strings: { stats: vscode.l10n.t('{0} tables · {1} relations') },
+      strings: {
+        stats: vscode.l10n.t('{0} tables · {1} relations'),
+        matches: vscode.l10n.t('{0} / {1} matched'),
+      },
     });
   };
 

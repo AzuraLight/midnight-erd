@@ -2,6 +2,23 @@
 
 All notable changes to **Midnight ERD** are documented here.
 
+## [0.2.0]
+
+### Added
+
+- **Layered auto-layout** — tables are placed in columns by FK depth (referenced tables to the left) and ordered within each column by neighbor barycenter, sharply reducing edge crossings versus the previous grid.
+- **Search** now highlights the matching column rows, shows a live match count (`N / M matched`), and zooms the view to the matches on `Enter`.
+
+### Changed
+
+- **Per-prefix header colors** are derived from a stable hash into a fixed palette, so any schema's prefixes get distinct colors (previously a small hardcoded prefix→color map).
+
+### Fixed
+
+- Crow's-foot markers now sit flush with their table — the relationship line joins the foot's apex instead of cutting through it.
+- Command palette entry no longer shows a duplicated "Midnight ERD:" prefix.
+- `Fit` no longer produces a degenerate zoom for single-table or not-yet-laid-out schemas (guarded divisors).
+
 ## [0.1.0]
 
 Initial release.
