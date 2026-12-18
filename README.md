@@ -1,5 +1,7 @@
 # Midnight ERD
 
+> **Deprecated.** Midnight ERD is no longer maintained. Development continues as **Crowfoot — ERD from SQL** at [AzuraLight/crowfoot](https://github.com/AzuraLight/crowfoot).
+
 > Read your SQL schema after dark.
 
 A VS Code extension that turns SQL DDL (`CREATE TABLE` + `FOREIGN KEY`) into an interactive ERD, rendered as dependency-free SVG in a webview.
